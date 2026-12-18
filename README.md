@@ -53,9 +53,9 @@ simulated duels against all three AI minds.
 
 | Title & campaign map | The table, round 6 |
 | --- | --- |
-| ![Title](screenshots/1-title.png) | ![Battle](screenshots/2-battle.png) |
+| ![Title](screenshots/1-title.jpg) | ![Battle](screenshots/2-battle.jpg) |
 | **Victory** | **Defeat** |
-| ![Victory](screenshots/3-victory.png) | ![Defeat](screenshots/4-defeat.png) |
+| ![Victory](screenshots/3-victory.jpg) | ![Defeat](screenshots/4-defeat.jpg) |
 
 ---
 

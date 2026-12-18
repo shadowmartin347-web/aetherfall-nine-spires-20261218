@@ -51,7 +51,7 @@ const keyboard = ['keydown', "'q'", "'w'", "'e'", "'enter'"].filter((k) => html.
 const networkCalls = count(/fetch\(|XMLHttpRequest|WebSocket|https?:\/\//g);
 const externalAssets = count(/<script src=|<link[^>]+href=|<img/g);
 
-const shotNames = ['1-title.png', '2-battle.png', '3-victory.png', '4-defeat.png'];
+const shotNames = ['1-title.jpg', '2-battle.jpg', '3-victory.jpg', '4-defeat.jpg'];
 const screenshots = shotNames.map((name) => {
   const p = join(root, 'screenshots', name);
   return existsSync(p)
