@@ -1,0 +1,183 @@
+{
+  "game": "AETHERFALL — The Nine Spires",
+  "kind": "original lane-duelling card game, static files, offline",
+  "entryFile": "game/index.html",
+  "entryBytes": 65073,
+  "entrySha256": "d70b641cc5846829f8c2912f908b4c0a3e5c448ee277e684538e982001c4eb5e",
+  "cards": 36,
+  "houses": [
+    {
+      "house": "ember",
+      "cards": 9
+    },
+    {
+      "house": "tide",
+      "cards": 9
+    },
+    {
+      "house": "thorn",
+      "cards": 9
+    },
+    {
+      "house": "star",
+      "cards": 9
+    }
+  ],
+  "keywords": [
+    "Bloom",
+    "Drain",
+    "Echo",
+    "Guard",
+    "Pierce",
+    "Surge",
+    "Swift",
+    "Ward"
+  ],
+  "rarities": {
+    "common": 18,
+    "rare": 14,
+    "legendary": 4
+  },
+  "costCurve": {
+    "1": 7,
+    "2": 8,
+    "3": 8,
+    "4": 6,
+    "5": 3,
+    "6": 4
+  },
+  "averageCost": 3.06,
+  "averagePower": 4.78,
+  "strongestCard": "Nebula Dragon",
+  "wardens": 9,
+  "screens": [
+    "title",
+    "battle",
+    "end"
+  ],
+  "overlays": [
+    "draft-ov",
+    "collection-ov",
+    "help-ov"
+  ],
+  "modes": [
+    "campaign",
+    "duel",
+    "draft"
+  ],
+  "aiMinds": [
+    "Apprentice",
+    "Warden",
+    "Archon"
+  ],
+  "lanes": [
+    "SKY",
+    "STONE",
+    "TIDE"
+  ],
+  "screenshots": [
+    {
+      "name": "1-title.png",
+      "bytes": 508553,
+      "sha256": "90110d0433f592235c3b0072b34355861de528ae834f26086118c21354710a62"
+    },
+    {
+      "name": "2-battle.png",
+      "bytes": 659185,
+      "sha256": "edc7dc8d509693b5dd60e0f8bb5b3709f53a67194e9f11877d9d2b876ea49fca"
+    },
+    {
+      "name": "3-victory.png",
+      "bytes": 447260,
+      "sha256": "25007c69b0c41a4b64b641e3c36549bcecccc0d83a17e96e3a815ade53d8252c"
+    },
+    {
+      "name": "4-defeat.png",
+      "bytes": 430894,
+      "sha256": "fd6c4a76930dd75a39abf6ff303c22ab4582041ab854387c7cd9a7efd6249fd8"
+    }
+  ],
+  "checks": [
+    {
+      "name": "thirty-six unique cards",
+      "pass": true,
+      "detail": "36 cards"
+    },
+    {
+      "name": "four houses of nine",
+      "pass": true,
+      "detail": "ember:9 tide:9 thorn:9 star:9"
+    },
+    {
+      "name": "eight keywords",
+      "pass": true,
+      "detail": "Bloom, Drain, Echo, Guard, Pierce, Surge, Swift, Ward"
+    },
+    {
+      "name": "four legends, one per house",
+      "pass": true,
+      "detail": "{\"common\":18,\"rare\":14,\"legendary\":4}"
+    },
+    {
+      "name": "nine campaign wardens",
+      "pass": true,
+      "detail": "9 wardens"
+    },
+    {
+      "name": "title, battle and end screens",
+      "pass": true,
+      "detail": "title, battle, end"
+    },
+    {
+      "name": "draft, collection and help overlays",
+      "pass": true,
+      "detail": "draft-ov, collection-ov, help-ov"
+    },
+    {
+      "name": "three modes",
+      "pass": true,
+      "detail": "campaign, duel, draft"
+    },
+    {
+      "name": "three AI minds",
+      "pass": true,
+      "detail": "Apprentice, Warden, Archon"
+    },
+    {
+      "name": "three lanes",
+      "pass": true,
+      "detail": "SKY, STONE, TIDE"
+    },
+    {
+      "name": "keyboard and mouse play",
+      "pass": true,
+      "detail": "keydown 'q' 'w' 'e' 'enter'"
+    },
+    {
+      "name": "no network calls in the game",
+      "pass": true,
+      "detail": "0 found"
+    },
+    {
+      "name": "no external assets",
+      "pass": true,
+      "detail": "0 found"
+    },
+    {
+      "name": "four real screenshots",
+      "pass": true,
+      "detail": "1-title.png:508553 2-battle.png:659185 3-victory.png:447260 4-defeat.png:430894"
+    },
+    {
+      "name": "vendor file present",
+      "pass": true,
+      "detail": "vendor/makefun-game.ts"
+    },
+    {
+      "name": "owner file present",
+      "pass": true,
+      "detail": ".makefun/owner.json"
+    }
+  ],
+  "allChecksPass": true
+}
