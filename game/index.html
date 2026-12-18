@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AETHERFALL — The Nine Spires</title>
+<style>
+  :root{
+    --ink:#f4ead2; --dim:#c9b98f; --gold:#e8b64c; --gold2:#ffdf8e;
+    --ember:#ff6a3d; --tide:#3db6ff; --thorn:#58d68a; --star:#b98cff;
+    --panel:rgba(16,14,34,.88); --panel2:rgba(28,22,54,.92); --line:rgba(232,182,76,.45);
+    --red:#ff5470; --green:#5ee08a;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; user-select:none;}
+  html,body{width:100%; height:100%; overflow:hidden; background:#07061a;}
+  body{font-family:Georgia,'Times New Roman',serif; color:var(--ink);}
+  #stars{position:fixed; inset:0; z-index:0;}
+  #vignette{position:fixed; inset:0; z-index:1; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 38%, transparent 40%, rgba(2,1,12,.72) 100%);}
+  .screen{position:fixed; inset:0; z-index:2; display:none; flex-direction:column;}
+  .screen.on{display:flex;}
+  button{font-family:inherit; cursor:pointer;}
+  .btn{background:linear-gradient(180deg,#3a2a12,#241a08); color:var(--gold2);
+    border:1px solid var(--gold); border-radius:8px; padding:10px 18px; font-size:16px;
+    letter-spacing:.14em; text-transform:uppercase; transition:all .15s;
+    box-shadow:0 3px 14px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,223,142,.35);}
+  .btn:hover{background:linear-gradient(180deg,#5a4218,#33240c); transform:translateY(-1px);
+    box-shadow:0 6px 20px rgba(232,182,76,.35);}
+  .btn.primary{background:linear-gradient(180deg,#b9822e,#7c5214); color:#fff6dd; font-weight:bold;}
+  .btn:disabled{opacity:.45; cursor:default; transform:none;}
+  .btn.small{padding:6px 12px; font-size:12px;}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    box-shadow:0 10px 34px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06);}
+  .kicker{font-size:11px; letter-spacing:.42em; text-transform:uppercase; color:var(--gold);}
+  h1.logo{font-size:63px; letter-spacing:.08em; line-height:.95; font-weight:bold;
+    background:linear-gradient(180deg,#fff3cf 8%,var(--gold2) 38%,var(--gold) 62%,#8a5f16 96%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 4px 18px rgba(232,182,76,.35));}
+  .rule{height:2px; margin:12px 0; background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+
+  /* ---------- TITLE ---------- */
+  #title{padding:26px 34px 18px;}
+  #title-top{display:flex; justify-content:space-between; align-items:flex-start;}
+  #title-left{width:408px; flex:0 0 auto;}
+  #title-left .sub{font-size:21px; font-style:italic; color:var(--dim); margin-top:4px;}
+  #title-left .blurb{font-size:15.5px; line-height:1.45; color:#e6d9b8; margin:12px 0 16px;}
+  #menu{display:flex; flex-direction:column; gap:8px; width:352px;}
+  #menu .btn{text-align:left; display:flex; justify-content:space-between; align-items:center;}
+  #menu .btn span.hint{font-size:11px; letter-spacing:.05em; text-transform:none; color:var(--dim);}
+  #title-mid{flex:1; margin:6px 26px 0; display:flex; flex-direction:column; align-items:center;}
+  #spire-map{position:relative; width:356px; height:392px;}
+  #spire-map svg{position:absolute; inset:0;}
+  .spire-node{position:absolute; width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#4a3a78,#1c1440 70%);
+    border:2px solid var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-size:19px; color:var(--gold2); cursor:pointer; transition:all .15s; z-index:2;}
+  .spire-node small{font-size:8.5px; letter-spacing:.08em; color:var(--dim); text-transform:uppercase;}
+  .spire-node:hover{transform:scale(1.14); border-color:var(--gold2);}
+  .spire-node.done{background:radial-gradient(circle at 35% 30%,#8a6a24,#4a3408 72%); color:#fff3cf;}
+  .spire-node.next{border-color:var(--gold2); box-shadow:0 0 0 3px rgba(232,182,76,.35),0 0 26px rgba(232,182,76,.65);
+    animation:pulse 1.6s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(232,182,76,.3),0 0 14px rgba(232,182,76,.45);}
+    50%{box-shadow:0 0 0 6px rgba(232,182,76,.18),0 0 32px rgba(232,182,76,.8);}}
+  #map-caption{text-align:center; font-style:italic; color:var(--dim); font-size:14.5px; margin-top:2px;}
+  #title-right{width:382px; flex:0 0 auto;}
+  #featured .card{width:114px; height:161px;}
+  #featured{display:flex; gap:12px; justify-content:center;}
+  #title-stats{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px;}
+  .stat-box{padding:9px 4px; text-align:center;}
+  .stat-box b{display:block; font-size:25px; color:var(--gold2);}
+  .stat-box span{font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim);}
+  #houses{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;}
+  .house{padding:8px 11px; font-size:13px; line-height:1.35;}
+  .house b{font-size:14.5px; letter-spacing:.06em;}
+  #title-foot{display:flex; justify-content:space-between; align-items:center; margin-top:12px;
+    font-size:13px; color:var(--dim); font-style:italic;}
+  #title-ribbon{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px;}
+  .ribbon-step{padding:11px 15px; font-size:13.5px; line-height:1.42;}
+  .ribbon-step b{color:var(--gold2); letter-spacing:.14em; text-transform:uppercase; font-size:12px;}
+  #diff-row{display:flex; gap:7px; align-items:center; font-style:normal;}
+  .diff{padding:5px 12px; border-radius:20px; border:1px solid var(--line); background:transparent;
+    color:var(--dim); font-size:12.5px; letter-spacing:.1em; text-transform:uppercase;}
+  .diff.sel{background:var(--gold); color:#241a08; font-weight:bold;}
+
+  /* ---------- CARDS ---------- */
+  .card{position:relative; width:122px; height:172px; border-radius:11px; flex:0 0 auto;
+    border:2px solid #0c0a20; overflow:hidden; color:#fff8e6;
+    box-shadow:0 8px 22px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.25);
+    transition:transform .16s, box-shadow .16s;}
+  .card .art{position:absolute; inset:0;}
+  .card .glyph{position:absolute; top:26px; left:0; right:0; text-align:center; font-size:56px;
+    text-shadow:0 4px 16px rgba(0,0,0,.75), 0 0 26px rgba(255,255,255,.35);}
+  .card .cost{position:absolute; top:6px; left:6px; width:27px; height:27px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#bfe6ff,#2470c9 72%); border:2px solid #dff2ff;
+    display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:16px; z-index:3;
+    box-shadow:0 2px 8px rgba(0,0,0,.6);}
+  .card .power{position:absolute; bottom:6px; right:6px; width:29px; height:29px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ffe9a8,#c98a1d 72%); border:2px solid #fff0c0; color:#3a2404;
+    display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:17px; z-index:3;
+    box-shadow:0 2px 8px rgba(0,0,0,.6);}
+  .card .cname{position:absolute; top:7px; left:36px; right:27px; font-size:12.5px; font-weight:bold;
+    letter-spacing:.02em; line-height:1.12; text-shadow:0 2px 5px #000; z-index:3;}
+  .card .chouse{position:absolute; top:96px; left:0; right:0; text-align:center; font-size:9.5px;
+    letter-spacing:.34em; text-transform:uppercase; opacity:.92; text-shadow:0 1px 4px #000;}
+  .card .ctext{position:absolute; left:6px; right:6px; bottom:7px; min-height:44px; z-index:2;
+    background:rgba(8,6,24,.82); border:1px solid rgba(255,255,255,.28); border-radius:7px;
+    padding:5px 36px 5px 7px; font-size:10.5px; line-height:1.28;}
+  .card .ctext b{color:var(--gold2);}
+  .card .rarity{position:absolute; top:38px; right:8px; font-size:13px; z-index:3; text-shadow:0 1px 4px #000;}
+  .card.ember .art{background:linear-gradient(165deg,#5c1408,#c73e12 46%,#ff9a3d 78%,#571c05);}
+  .card.tide  .art{background:linear-gradient(165deg,#062a52,#0f6db8 48%,#54d8ff 80%,#07304f);}
+  .card.thorn .art{background:linear-gradient(165deg,#0a3a1c,#1d8a4a 48%,#9fe870 82%,#0c3a20);}
+  .card.star  .art{background:linear-gradient(165deg,#2a0a52,#6d2fc0 48%,#d8a8ff 82%,#2a0f4a);}
+  .card.legendary{border-color:var(--gold2); box-shadow:0 8px 26px rgba(232,182,76,.55), inset 0 0 0 1px rgba(255,240,192,.8);}
+  .card.back{background:repeating-linear-gradient(45deg,#241a52 0 9px,#1a1240 9px 18px);
+    border-color:var(--gold);}
+  .card.back .glyph{top:52px; color:var(--gold2); font-size:46px;}
+  .card.mini{width:86px; height:121px; border-radius:9px;}
+  .card.mini .glyph{font-size:38px; top:20px;}
+  .card.mini .cname{font-size:10px; left:29px;}
+  .card.mini .cost{width:22px; height:22px; font-size:13px;}
+  .card.mini .power{width:23px; height:23px; font-size:14px;}
+  .card.mini .chouse{display:none;}
+  .card.mini .ctext{min-height:34px; font-size:9px; padding:4px 26px 4px 5px;}
+  .card.mini .rarity{display:none;}
+  .card.tiny{width:64px; height:90px; border-radius:7px;}
+  .card.tiny .glyph{font-size:27px; top:16px;}
+  .card.tiny .cname{display:none;} .card.tiny .ctext{display:none;} .card.tiny .chouse{display:none;}
+  .card.tiny .cost{width:18px; height:18px; font-size:11px; top:3px; left:3px;}
+  .card.tiny .power{width:19px; height:19px; font-size:12px; bottom:3px; right:3px;}
+  .card.tiny .rarity{display:none;}
+
+  /* ---------- BATTLE ---------- */
+  #battle{padding:12px 16px 10px;}
+  #opp-bar{display:flex; align-items:center; gap:14px; padding:8px 16px;}
+  .avatar{width:52px; height:52px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center;
+    justify-content:center; font-size:27px; border:2px solid var(--gold);
+    background:radial-gradient(circle at 35% 30%,#5a3a8a,#241244 72%);}
+  .who b{font-size:20px; letter-spacing:.04em;}
+  .who div{font-size:12.5px; color:var(--dim); font-style:italic;}
+  .life-wrap{width:230px;}
+  .life-num{font-size:15px; display:flex; justify-content:space-between;}
+  .life-num b{font-size:19px; color:#fff;}
+  .life-bar{height:13px; border-radius:7px; background:rgba(0,0,0,.55); border:1px solid var(--line); overflow:hidden;}
+  .life-fill{height:100%; background:linear-gradient(90deg,#c92a4a,#ff7a5c); transition:width .5s;}
+  .life-fill.me{background:linear-gradient(90deg,#1d8a4a,#8fe870);}
+  .pips{display:flex; gap:3px; align-items:center; margin-top:7px;}
+  .pip{width:15px; height:15px; transform:rotate(45deg); border:1px solid #bfe6ff; border-radius:3px;
+    background:rgba(255,255,255,.08);}
+  .pip.full{background:radial-gradient(circle,#dff2ff,#3db6ff); box-shadow:0 0 8px rgba(61,182,255,.8);}
+  .hud-label{font-size:10px; letter-spacing:.26em; text-transform:uppercase; color:var(--dim);}
+  #opp-hand{display:flex; gap:5px; margin-left:auto;}
+  #opp-hand .card{width:44px; height:62px; border-radius:6px;}
+  #opp-hand .card .glyph{font-size:22px; top:17px;}
+  .deck-count{text-align:center; min-width:64px;}
+  .deck-count b{display:block; font-size:22px; color:var(--gold2);}
+  #mid{flex:1; display:flex; gap:12px; margin:10px 0; min-height:0;}
+  #left-rail{width:196px; display:flex; flex-direction:column; gap:10px;}
+  #score-box{padding:10px 13px; text-align:center;}
+  #score-box .big{font-size:31px; color:var(--gold2); font-weight:bold;}
+  #objective{padding:10px 13px; font-size:13.5px; line-height:1.42;}
+  #objective b{color:var(--gold2);}
+  #log{flex:1; padding:10px 13px; font-size:12.5px; line-height:1.5; overflow:hidden;}
+  #log .kicker{margin-bottom:5px;}
+  #log div{border-bottom:1px dotted rgba(232,182,76,.22); padding:2.5px 0; color:#e6d9b8;}
+  #lanes{flex:1; min-width:0; display:grid; grid-template-columns:repeat(3,1fr); gap:12px;}
+  .lane{min-width:0; border-radius:14px; border:1px solid var(--line); padding:9px 10px; display:flex; flex-direction:column;
+    background:linear-gradient(180deg,rgba(40,16,52,.82),rgba(12,16,44,.88) 52%,rgba(10,38,34,.85));
+    transition:box-shadow .15s, border-color .15s; cursor:pointer;}
+  .lane.targetable{border-color:var(--gold2); box-shadow:0 0 0 2px rgba(232,182,76,.5),0 0 24px rgba(232,182,76,.4);}
+  .lane.won-me{box-shadow:inset 0 0 44px rgba(94,224,138,.4);}
+  .lane.won-opp{box-shadow:inset 0 0 44px rgba(255,84,112,.42);}
+  .lane-head{display:flex; justify-content:space-between; align-items:center;}
+  .lane-head b{font-size:16px; letter-spacing:.22em;}
+  .lane-head span{font-size:11.5px; color:var(--dim); font-style:italic;}
+  .lane-rows{flex:1; display:flex; flex-direction:column; justify-content:space-between;}
+  .lane-row{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; min-height:126px; align-items:center;}
+  .lane-row .empty{font-size:12px; color:rgba(244,234,210,.4); font-style:italic; letter-spacing:.14em;}
+  .lane-vs{display:flex; align-items:center; gap:9px; margin:3px 0;}
+  .lane-vs .vs-line{flex:1; height:1px; background:linear-gradient(90deg,transparent,var(--line),transparent);}
+  .lane-total{font-size:21px; font-weight:bold; min-width:34px; text-align:center;}
+  .lane-total.opp{color:#ff9db0;} .lane-total.me{color:#a8f0bc;}
+  .lane-verdict{font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--gold2);}
+  #right-rail{width:208px; display:flex; flex-direction:column; gap:10px;}
+  #detail{padding:11px 13px; flex:1; min-height:0; overflow:hidden; font-size:13px; line-height:1.4;}
+  #detail .dname{font-size:19px; font-weight:bold; color:var(--gold2); line-height:1.15;}
+  #detail .dmeta{color:var(--dim); font-style:italic; margin:3px 0 7px;}
+  #detail .kw{color:var(--gold2); font-weight:bold;}
+  #turn-box{padding:11px; text-align:center;}
+  #turn-box .t{font-size:15px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim);}
+  #turn-box .n{font-size:34px; font-weight:bold; color:var(--gold2); line-height:1.05;}
+  #end-turn{width:100%; font-size:18px; padding:14px 8px;}
+  #hand-zone{display:flex; align-items:flex-end; gap:14px;}
+  #me-bar{width:300px; padding:10px 15px;}
+  #hand{flex:1; display:flex; justify-content:center; gap:9px; min-height:180px; align-items:flex-end;}
+  #hand .card{cursor:pointer;}
+  #hand .card:hover{transform:translateY(-16px) scale(1.05); z-index:5;}
+  #hand .card.sel{transform:translateY(-22px) scale(1.07); border-color:var(--gold2);
+    box-shadow:0 16px 36px rgba(232,182,76,.55);}
+  #hand .card.unaffordable{filter:grayscale(.75) brightness(.62);}
+  #hand .card .key{position:absolute; top:6px; right:6px; z-index:4; width:19px; height:19px;
+    border-radius:4px; background:rgba(0,0,0,.72); border:1px solid var(--gold); color:var(--gold2);
+    font-size:11.5px; display:flex; align-items:center; justify-content:center;}
+  .shake{animation:shake .45s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-7px);}
+    45%{transform:translateX(6px);}70%{transform:translateX(-4px);}}
+  .float-dmg{position:fixed; z-index:40; font-size:38px; font-weight:bold; color:#ff5470;
+    text-shadow:0 3px 10px #000; pointer-events:none; animation:floatUp 1.25s ease-out forwards;}
+  .float-heal{color:#5ee08a;}
+  @keyframes floatUp{from{opacity:1; transform:translateY(0) scale(1);}
+    to{opacity:0; transform:translateY(-74px) scale(1.25);}}
+  #banner{position:fixed; left:50%; top:42%; transform:translate(-50%,-50%) scale(.9); z-index:50;
+    font-size:54px; letter-spacing:.16em; font-weight:bold; color:var(--gold2); opacity:0;
+    text-shadow:0 5px 30px #000,0 0 44px rgba(232,182,76,.6); pointer-events:none; transition:all .25s;
+    text-transform:uppercase; text-align:center;}
+  #banner.show{opacity:1; transform:translate(-50%,-50%) scale(1);}
+
+  /* ---------- END / OVERLAYS ---------- */
+  #end{align-items:center; justify-content:center; padding:30px;}
+  #end-card{width:980px; padding:30px 44px 26px; text-align:center; position:relative; overflow:hidden;}
+  #end-card.win{background:linear-gradient(180deg,rgba(74,52,10,.94),rgba(22,16,44,.95) 55%);}
+  #end-card.lose{background:linear-gradient(180deg,rgba(52,10,26,.94),rgba(12,10,34,.96) 55%);}
+  #end-title{font-size:84px; letter-spacing:.14em; font-weight:bold; line-height:1;}
+  .win #end-title{color:var(--gold2); text-shadow:0 0 46px rgba(232,182,76,.75);}
+  .lose #end-title{color:#ff8fa5; text-shadow:0 0 46px rgba(255,84,112,.6);}
+  #end-sub{font-size:19px; font-style:italic; color:var(--dim); margin:8px 0 18px;}
+  #end-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:9px; margin-bottom:16px;}
+  #end-mid{display:flex; gap:22px; align-items:center; text-align:left; margin-bottom:18px;}
+  #end-chronicle{flex:1; font-size:14.5px; line-height:1.55;}
+  #end-chronicle div{border-bottom:1px dotted rgba(232,182,76,.3); padding:3px 0;}
+  #end-btns{display:flex; gap:12px; justify-content:center;}
+  .overlay{position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
+    background:rgba(4,3,18,.78); backdrop-filter:blur(3px);}
+  .overlay.on{display:flex;}
+  .sheet{width:1060px; max-height:92vh; overflow:auto; padding:26px 34px;}
+  .sheet h2{font-size:36px; letter-spacing:.1em; color:var(--gold2); text-align:center;}
+  .sheet .sub{text-align:center; color:var(--dim); font-style:italic; margin:5px 0 16px;}
+  #draft-picks{display:flex; gap:26px; justify-content:center; margin:8px 0 16px;}
+  #draft-picks .card{width:168px; height:237px; cursor:pointer;}
+  #draft-picks .card:hover{transform:translateY(-12px) scale(1.04); border-color:var(--gold2);}
+  #draft-picks .glyph{font-size:78px; top:38px;}
+  #draft-picks .cname{font-size:16px; left:44px;}
+  #draft-picks .chouse{top:134px;}
+  #draft-picks .ctext{font-size:13px; min-height:58px;}
+  #collection-grid{display:grid; grid-template-columns:repeat(9,1fr); gap:12px; justify-items:center;}
+  .help-cols{display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; font-size:14.5px; line-height:1.55;}
+  .help-cols b{color:var(--gold2);}
+  .sheet .close-row{text-align:center; margin-top:18px;}
+  #toast{position:fixed; bottom:196px; left:50%; transform:translateX(-50%); z-index:70;
+    background:rgba(10,8,30,.94); border:1px solid var(--gold); border-radius:9px; padding:9px 20px;
+    font-size:15px; color:var(--gold2); opacity:0; transition:opacity .2s; pointer-events:none;}
+  #toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div id="vignette"></div>
+<div id="banner"></div>
+<div id="toast"></div>
+
+<!-- TITLE -->
+<section id="title" class="screen">
+  <div id="title-top">
+    <div id="title-left">
+      <div class="kicker">A card duel of falling stars</div>
+      <h1 class="logo">AETHER-<br>FALL</h1>
+      <div class="sub">— The Nine Spires —</div>
+      <p class="blurb">Nine wardens guard nine spires where the sky broke. Draft a deck from
+        four houses, win the three lanes of Sky, Stone and Tide, and break each warden
+        before the aether runs dry.</p>
+      <div id="menu">
+        <button class="btn primary" id="m-campaign">⚔ Campaign <span class="hint">nine wardens</span></button>
+        <button class="btn" id="m-duel">✦ Quick Duel <span class="hint">one warden, now</span></button>
+        <button class="btn" id="m-draft">🂡 Star Draft <span class="hint">pick 12, then fight</span></button>
+        <button class="btn" id="m-collection">▦ Collection <span class="hint">all 36 cards</span></button>
+        <button class="btn" id="m-help">? How to Play <span class="hint">lanes · aether · keywords</span></button>
+      </div>
+    </div>
+    <div id="title-mid">
+      <div class="kicker">The campaign map</div>
+      <div id="spire-map"></div>
+      <div id="map-caption">Click a spire to challenge its warden.</div>
+    </div>
+    <div id="title-right">
+      <div class="kicker" style="text-align:center;margin-bottom:9px;">Cards of legend</div>
+      <div id="featured"></div>
+      <div id="title-stats">
+        <div class="panel stat-box"><b>36</b><span>Cards</span></div>
+        <div class="panel stat-box"><b>4</b><span>Houses</span></div>
+        <div class="panel stat-box"><b>9</b><span>Wardens</span></div>
+        <div class="panel stat-box"><b>3</b><span>Modes</span></div>
+      </div>
+      <div id="houses">
+        <div class="panel house"><b style="color:var(--ember)">▲ EMBER</b><br>Raw power. Pierce burns through a won lane.</div>
+        <div class="panel house"><b style="color:var(--tide)">≈ TIDE</b><br>Flow and return. Drain restores your life.</div>
+        <div class="panel house"><b style="color:var(--thorn)">❦ THORN</b><br>Growth. Bloom draws fresh cards.</div>
+        <div class="panel house"><b style="color:var(--star)">✦ STAR</b><br>Fate bent sideways. Surge and Echo.</div>
+      </div>
+    </div>
+  </div>
+  <div id="title-ribbon">
+    <div class="panel ribbon-step"><b>1 · Commit in secret</b><br>You and the warden both commit cards to Sky, Stone and Tide, face down.</div>
+    <div class="panel ribbon-step"><b>2 · Reveal &amp; compare</b><br>Higher lane power wins the lane and wounds for half the margin. Pierce adds 2.</div>
+    <div class="panel ribbon-step"><b>3 · Aether rises</b><br>4 aether in round one, growing to 10 — cheap curves early, legends late.</div>
+    <div class="panel ribbon-step"><b>4 · Break the warden</b><br>Ten rounds at most. Nine wardens, three minds, one mended sky.</div>
+  </div>
+  <div id="title-foot">
+    <div>Keys: 1–7 select a card · Q / W / E choose a lane · Enter ends the turn · H help · M mute</div>
+    <div id="diff-row"><span class="hud-label">Warden mind</span>
+      <button class="diff" data-diff="0">Apprentice</button>
+      <button class="diff sel" data-diff="1">Warden</button>
+      <button class="diff" data-diff="2">Archon</button>
+    </div>
+  </div>
+</section>
+
+<!-- BATTLE -->
+<section id="battle" class="screen">
+  <div id="opp-bar" class="panel">
+    <div class="avatar" id="opp-avatar">♞</div>
+    <div class="who"><b id="opp-name">Warden</b><div id="opp-title">of the First Spire</div></div>
+    <div class="life-wrap">
+      <div class="life-num"><span class="hud-label">Warden life</span><b id="opp-life-num">30</b></div>
+      <div class="life-bar"><div class="life-fill" id="opp-life-fill" style="width:100%"></div></div>
+    </div>
+    <div><div class="hud-label">Aether</div><div class="pips" id="opp-pips"></div></div>
+    <div class="deck-count"><b id="opp-deck">18</b><span class="hud-label">Deck</span></div>
+    <div id="opp-hand"></div>
+  </div>
+  <div id="mid">
+    <div id="left-rail">
+      <div id="score-box" class="panel">
+        <div class="hud-label">Spire points</div>
+        <div class="big"><span id="score-me">0</span> — <span id="score-opp">0</span></div>
+        <div class="hud-label">lanes won · you / warden</div>
+      </div>
+      <div id="objective" class="panel"></div>
+      <div id="log" class="panel"><div class="kicker">Chronicle</div><div id="log-lines"></div></div>
+    </div>
+    <div id="lanes"></div>
+    <div id="right-rail">
+      <div id="turn-box" class="panel"><div class="t">Round</div><div class="n" id="turn-num">1</div>
+        <div class="hud-label" id="phase-label">Your move</div></div>
+      <div id="detail" class="panel"></div>
+      <button class="btn primary" id="end-turn">End Turn ⏎</button>
+      <button class="btn small" id="concede">Concede</button>
+    </div>
+  </div>
+  <div id="hand-zone">
+    <div id="me-bar" class="panel">
+      <div class="life-num"><span class="hud-label">Your life</span><b id="me-life-num">30</b></div>
+      <div class="life-bar"><div class="life-fill me" id="me-life-fill" style="width:100%"></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:7px;">
+        <div><div class="hud-label">Aether</div><div class="pips" id="me-pips"></div></div>
+        <div class="deck-count"><b id="me-deck">18</b><span class="hud-label">Deck</span></div>
+        <div class="deck-count"><b id="me-discard">0</b><span class="hud-label">Spent</span></div>
+      </div>
+    </div>
+    <div id="hand"></div>
+  </div>
+</section>
+
+<!-- END -->
+<section id="end" class="screen">
+  <div id="end-card" class="panel win">
+    <div class="kicker" id="end-kicker">The spire is yours</div>
+    <div id="end-title">VICTORY</div>
+    <div id="end-sub"></div>
+    <div id="end-grid"></div>
+    <div id="end-mid">
+      <div id="end-mvp"></div>
+      <div id="end-chronicle"></div>
+    </div>
+    <div id="end-btns">
+      <button class="btn primary" id="end-next">Next Spire →</button>
+      <button class="btn" id="end-rematch">Rematch</button>
+      <button class="btn" id="end-title-btn">Title Screen</button>
+    </div>
+  </div>
+</section>
+
+<!-- DRAFT -->
+<div class="overlay" id="draft-ov"><div class="sheet panel">
+  <h2>STAR DRAFT</h2>
+  <div class="sub" id="draft-sub">Choose one card — pick 1 of 12. Your drafted deck then faces a warden.</div>
+  <div id="draft-picks"></div>
+  <div id="draft-deck" style="text-align:center;color:var(--dim);font-size:14px;"></div>
+  <div class="close-row"><button class="btn small" data-close="draft-ov">Abandon draft</button></div>
+</div></div>
+
+<!-- COLLECTION -->
+<div class="overlay" id="collection-ov"><div class="sheet panel">
+  <h2>THE THIRTY-SIX</h2>
+  <div class="sub">Four houses · eight keywords · four legends, one per house. Cost in blue, power in gold.</div>
+  <div id="collection-grid"></div>
+  <div class="close-row"><button class="btn small" data-close="collection-ov">Close</button></div>
+</div></div>
+
+<!-- HELP -->
+<div class="overlay" id="help-ov"><div class="sheet panel">
+  <h2>HOW TO PLAY</h2>
+  <div class="sub">Win lanes. Break the warden. Mind your aether.</div>
+  <div class="help-cols">
+    <div><b>The table.</b> Three lanes — Sky, Stone, Tide. Each round you and the warden
+      secretly commit cards to lanes, then every lane is compared: the higher total power
+      wins the lane and wounds the loser for half the difference, rounded up. Cards are
+      spent after each round; fresh hands are drawn.</div>
+    <div><b>Aether.</b> The blue number is a card's cost, the gold number its power. Your
+      aether refills and grows each round (4, then 5, 6 … up to 10), so early rounds favour
+      cheap cards and late rounds unleash legends. Unspent aether is lost — spend it or
+      watch the warden spend theirs.</div>
+    <div><b>Keywords.</b> <b>Pierce</b> +2 damage from a won lane. <b>Drain</b> restore 2 life.
+      <b>Bloom</b> draw a card. <b>Surge</b> +3 power if its lane is behind. <b>Ward</b> block
+      3 damage. <b>Echo</b> copy the strongest ally in its lane. <b>Guard</b> +2 power when
+      defending a lead. <b>Swift</b> costs 1 less after your first card each round.</div>
+  </div>
+  <div class="help-cols" style="margin-top:16px;">
+    <div><b>Winning.</b> Reduce the warden to 0 life, or lead on life and spire points when
+      round 10 ends. Campaign wardens grow stronger up the nine spires — later wardens start
+      with more life, bonus aether, and a favoured house whose cards gain +1 power.</div>
+    <div><b>Controls.</b> Click a card, then click a lane — or keys 1–7 to select and Q / W / E
+      for Sky / Stone / Tide. Enter ends your turn. H opens this page, M mutes, Esc closes.</div>
+    <div><b>Star Draft.</b> Pick 12 cards from 12 offerings of three, then duel a warden with
+      exactly the deck you built. Cheap curves win drafts: a hand of legends you cannot
+      afford is just expensive scenery.</div>
+  </div>
+  <div class="close-row"><button class="btn small" data-close="help-ov">To the spires</button></div>
+</div></div>
+<script>
+'use strict';
+/* ================= AETHERFALL — The Nine Spires =================
+   An original lane-duelling card game. Four houses, 36 cards,
+   eight keywords, nine campaign wardens, a star draft, and an
+   AI warden with three minds. No network, no assets: every
+   card face is drawn by this file. */
+
+/* ---------- seeded randomness (deterministic per seed) ---------- */
+const params = new URLSearchParams(location.search);
+let seed = (parseInt(params.get('seed') || '20261218', 10) >>> 0) || 1;
+function rnd(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){
+  const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const $ = id => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/* ---------- the thirty-six ---------- */
+/* name, house, cost, power, keyword, flavour, glyph, rarity */
+const CARDS = [
+ ['Cinder Imp','ember',1,2,'Swift','It grins before the fire does.','♨','common'],
+ ['Ash Hound','ember',2,3,'Pierce','It hunts by the smell of endings.','♞','common'],
+ ['Ember Duelist','ember',2,4,'','Two blades, one heartbeat.','⚔','common'],
+ ['Magma Brute','ember',4,6,'','The mountain learned to walk.','▲','rare'],
+ ['Flame Oracle','ember',3,4,'Surge','She reads tomorrow in the coals.','☀','rare'],
+ ['Pyre Knight','ember',5,7,'Guard','His oath outlived his kingdom.','♜','rare'],
+ ['Coal Serpent','ember',3,5,'Pierce','It sheds sparks instead of skin.','~','common'],
+ ['Sunfall Herald','ember',6,9,'Pierce','Dawn, arriving all at once.','✹','legendary'],
+ ['Spark Archer','ember',1,2,'Pierce','Every arrow is a small sunrise.','➶','common'],
+ ['Tide Sprite','tide',1,2,'Bloom','It collects wishes from the foam.','≈','common'],
+ ['Pearl Diver','tide',2,3,'Drain','She trades breath for treasure.','○','common'],
+ ['Wave Caller','tide',3,5,'','The sea answers in her voice.','∿','common'],
+ ['Abyss Leviathan','tide',6,9,'Drain','Older than the coastline.','♆','legendary'],
+ ['Mist Warden','tide',3,4,'Ward','You may pass, says the fog. Perhaps.','☁','rare'],
+ ['Coral Golem','tide',4,6,'Guard','A reef that decided to stand.','♟','rare'],
+ ['Riptide Rogue','tide',2,4,'Swift','Gone before the splash.','➹','common'],
+ ['Moonlit Siren','tide',4,5,'Drain','Her song is a locked door.','☾','rare'],
+ ['Harbour Seal','tide',1,3,'','Brave, round, and unbothered.','●','common'],
+ ['Thorn Cub','thorn',1,2,'Bloom','Small paws, serious opinions.','❦','common'],
+ ['Briar Archer','thorn',2,4,'','Her arrows grow where they land.','➳','common'],
+ ['Elder Treant','thorn',5,8,'Guard','It remembers when spires were seeds.','♣','rare'],
+ ['Venom Bloom','thorn',3,5,'Drain','Beautiful. Do not inhale.','✿','rare'],
+ ['Moss Giant','thorn',4,6,'','Slow as weather, sure as roots.','⬢','common'],
+ ['Seed Shaman','thorn',2,3,'Bloom','Every pocket holds a forest.','✾','common'],
+ ['Worldroot Avatar','thorn',6,9,'Bloom','The first tree, still dreaming.','❧','legendary'],
+ ['Thistle Knight','thorn',3,4,'Guard','Chivalry, with thorns on.','♝','rare'],
+ ['Firefly Swarm','thorn',1,2,'Swift','A constellation at ankle height.','✧','common'],
+ ['Star Apprentice','star',1,2,'Echo','She copies the sky, badly, bravely.','☆','common'],
+ ['Comet Rider','star',3,5,'Swift','Late for everything except impact.','☄','rare'],
+ ['Void Cartographer','star',3,4,'Echo','He maps places that refuse to exist.','✦','rare'],
+ ['Nebula Dragon','star',6,10,'Surge','It hoards light instead of gold.','★','legendary'],
+ ['Eclipse Priest','star',4,6,'Ward','He prays to the shadow between.','◐','rare'],
+ ['Meteor Golem','star',5,8,'','It fell here. It stayed.','⬣','rare'],
+ ['Luck Thief','star',2,3,'Echo','Your fortune, briefly his.','⚄','common'],
+ ['Aurora Dancer','star',4,5,'Drain','The sky, showing off.','≋','rare'],
+ ['Pocket Astrologer','star',2,3,'Bloom','Predictions in a teacup.','⚹','common'],
+];
+const KEYWORD_TEXT = {
+  Pierce:'<b>Pierce</b> — +2 wound from a won lane.',
+  Drain:'<b>Drain</b> — restore 2 life.',
+  Bloom:'<b>Bloom</b> — draw a card.',
+  Surge:'<b>Surge</b> — +3 power if behind.',
+  Ward:'<b>Ward</b> — block 3 damage.',
+  Echo:'<b>Echo</b> — copy strongest ally here.',
+  Guard:'<b>Guard</b> — +2 holding a lead.',
+  Swift:'<b>Swift</b> — 1 less after first card.',
+};
+const cardByName = n => CARDS.find(c => c[0] === n);
+function makeCard(def){ return { name:def[0], house:def[1], cost:def[2], power:def[3],
+  kw:def[4], flavour:def[5], glyph:def[6], rarity:def[7], bonus:0 }; }
+function cardHTML(c, cls){
+  const stars = c.rarity === 'legendary' ? '★★★' : c.rarity === 'rare' ? '★★' : '★';
+  const kw = c.kw ? KEYWORD_TEXT[c.kw] : '<i>' + c.flavour + '</i>';
+  return '<div class="card ' + c.house + ' ' + c.rarity + ' ' + (cls || '') + '">' +
+    '<div class="art"></div><div class="cost">' + c.cost + '</div>' +
+    '<div class="cname">' + c.name + '</div><div class="rarity">' + stars + '</div>' +
+    '<div class="glyph">' + c.glyph + '</div>' +
+    '<div class="chouse">' + c.house + '</div>' +
+    '<div class="ctext">' + kw + '</div>' +
+    '<div class="power">' + (c.power + (c.bonus || 0)) + '</div></div>';
+}
+const backHTML = cls => '<div class="card back ' + (cls || '') + '"><div class="glyph">✦</div></div>';
+
+/* ---------- the nine wardens ---------- */
+const WARDENS = [
+ { name:'Pell the Lamplighter', title:'Warden of the First Spire', glyph:'♟', life:26, house:'thorn', bonus:0,
+   intro:'Pell keeps the lowest light burning. Take it gently.' },
+ { name:'Sister Marrow', title:'Warden of the Second Spire', glyph:'♝', life:28, house:'tide', bonus:0,
+   intro:'She has heard every prayer the tide carries.' },
+ { name:'Captain Vess', title:'Warden of the Third Spire', glyph:'♞', life:30, house:'ember', bonus:0,
+   intro:'Vess duels the way storms arrive: all at once.' },
+ { name:'The Cartographer', title:'Warden of the Fourth Spire', glyph:'✦', life:30, house:'star', bonus:1,
+   intro:'He has already mapped your defeat. Prove the map wrong.' },
+ { name:'Mother Briar', title:'Warden of the Fifth Spire', glyph:'❦', life:32, house:'thorn', bonus:1,
+   intro:'The spire grew around her. She did not ask it to.' },
+ { name:'Admiral Hollow', title:'Warden of the Sixth Spire', glyph:'♆', life:32, house:'tide', bonus:1,
+   intro:'His fleet is the weather. His harbour is this table.' },
+ { name:'Pyre Saint Anka', title:'Warden of the Seventh Spire', glyph:'☀', life:34, house:'ember', bonus:1,
+   intro:'Anka burned her own shadow for warmth. Yours is next.' },
+ { name:'The Luck Thief', title:'Warden of the Eighth Spire', glyph:'⚄', life:34, house:'star', bonus:2,
+   intro:'Every coin you flip lands in his pocket.' },
+ { name:'AURELIA, FALLEN STAR', title:'Warden of the Ninth Spire', glyph:'★', life:38, house:'star', bonus:2,
+   intro:'The star that fell did not die. It learned cards.' },
+];
+const LANES = [
+ { name:'SKY', sub:'where stars duel', icon:'✦' },
+ { name:'STONE', sub:'where mountains argue', icon:'▲' },
+ { name:'TIDE', sub:'where the sea decides', icon:'≈' },
+];
+
+/* ---------- sound: tiny synth, no assets ---------- */
+let audio = null, muted = false;
+function tone(freq, dur, type, vol, slide){
+  if (muted) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, audio.currentTime + dur);
+    g.gain.setValueAtTime(vol || .08, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, audio.currentTime + dur);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
+  } catch (e) { /* silence is also a sound */ }
+}
+const sfx = {
+  play: () => tone(520, .18, 'triangle', .09, 880),
+  draw: () => tone(740, .1, 'sine', .05, 990),
+  win:  () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .34, 'triangle', .1), i * 130)),
+  lose: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, .4, 'sine', .1), i * 160)),
+  hit:  () => tone(140, .22, 'sawtooth', .07, 70),
+  pick: () => tone(880, .12, 'triangle', .07, 1320),
+};
+
+/* ---------- starfield ---------- */
+(function stars(){
+  const cv = $('stars'), ctx = cv.getContext('2d'); let pts = [];
+  function size(){ cv.width = innerWidth; cv.height = innerHeight;
+    pts = Array.from({ length: 260 }, () => ({ x: Math.random() * cv.width,
+      y: Math.random() * cv.height, r: Math.random() * 1.7 + .3,
+      p: Math.random() * 6.28, s: .4 + Math.random() * 1.4 })); }
+  size(); addEventListener('resize', size);
+  (function frame(t){
+    const g = ctx.createLinearGradient(0, 0, 0, cv.height);
+    g.addColorStop(0, '#0a0730'); g.addColorStop(.55, '#14104a'); g.addColorStop(1, '#07061a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+    const moon = ctx.createRadialGradient(cv.width * .82, cv.height * .14, 8, cv.width * .82, cv.height * .14, 190);
+    moon.addColorStop(0, 'rgba(255,240,192,.85)'); moon.addColorStop(.18, 'rgba(232,182,76,.28)');
+    moon.addColorStop(1, 'rgba(232,182,76,0)');
+    ctx.fillStyle = moon; ctx.fillRect(0, 0, cv.width, cv.height);
+    for (const p of pts){ const a = .35 + .65 * Math.abs(Math.sin(t / 900 * p.s + p.p));
+      ctx.globalAlpha = a; ctx.fillStyle = '#ffeec2';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.29); ctx.fill(); }
+    ctx.globalAlpha = 1; requestAnimationFrame(frame);
+  })(0);
+})();
+
+/* ---------- game state ---------- */
+const G = {
+  screen:'title', difficulty:1, spire:0, cleared:new Set(),
+  mode:'campaign', warden:null, round:1, phase:'play',
+  me:null, opp:null, lanes:[], sel:-1, log:[], stats:null, draft:null,
+};
+function freshSide(life){ return { life, maxLife:life, aether:0, aetherMax:0,
+  deck:[], hand:[], discard:0, ward:0, playedThisRound:0 }; }
+function buildDeck(houseBias, drafted){
+  if (drafted) return shuffle(drafted.map(makeCard));
+  const pool = [];
+  for (const def of CARDS){
+    let copies = def[7] === 'legendary' ? 1 : def[7] === 'rare' ? 2 : 3;
+    if (houseBias && def[1] === houseBias) copies += 1;
+    for (let i = 0; i < copies; i++) pool.push(def);
+  }
+  shuffle(pool);
+  /* a fair curve: keep the cheapest 26 of a shuffled pool slice */
+  return pool.slice(0, 34).sort((a, b) => a[2] - b[2]).slice(0, 26).map(makeCard)
+    .sort(() => rnd() - .5);
+}
+function draw(side, n){
+  for (let i = 0; i < n; i++){
+    if (!side.deck.length){ side.life -= 1; continue; } /* aether fatigue */
+    if (side.hand.length < 8) side.hand.push(side.deck.pop());
+  }
+}
+function logLine(t){ G.log.unshift(t); G.log = G.log.slice(0, 9); }
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 1900); }
+function banner(t){ const el = $('banner'); el.textContent = t; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1250); }
+function show(name){ G.screen = name;
+  for (const s of ['title', 'battle', 'end']) $(s).classList.toggle('on', s === name); }
+
+/* ---------- title ---------- */
+function renderTitle(){
+  $('featured').innerHTML = ['Nebula Dragon', 'Sunfall Herald', 'Worldroot Avatar']
+    .map(n => cardHTML(makeCard(cardByName(n)))).join('');
+  const map = $('spire-map');
+  const pos = [[50,88],[24,72],[72,64],[38,50],[66,40],[28,30],[58,22],[40,12],[52,4]];
+  let svg = '<svg viewBox="0 0 430 430" preserveAspectRatio="none" width="100%" height="100%">';
+  for (let i = 0; i < pos.length - 1; i++)
+    svg += '<line x1="' + pos[i][0] * 4.3 + '" y1="' + pos[i][1] * 4.3 + '" x2="' +
+      pos[i + 1][0] * 4.3 + '" y2="' + pos[i + 1][1] * 4.3 +
+      '" stroke="rgba(232,182,76,.5)" stroke-width="2" stroke-dasharray="5 6"/>';
+  svg += '</svg>';
+  map.innerHTML = svg + WARDENS.map((w, i) =>
+    '<div class="spire-node ' + (G.cleared.has(i) ? 'done' : i === G.spire ? 'next' : '') +
+    '" style="left:' + pos[i][0] + '%;top:' + pos[i][1] + '%" data-spire="' + i +
+    '" title="' + w.name + '">' + w.glyph + '<small>Spire ' + (i + 1) + '</small></div>').join('');
+  map.querySelectorAll('.spire-node').forEach(el =>
+    el.addEventListener('click', () => startBattle(+el.dataset.spire, 'campaign')));
+  document.querySelectorAll('.diff').forEach(el =>
+    el.classList.toggle('sel', +el.dataset.diff === G.difficulty));
+}
+
+/* ---------- battle setup ---------- */
+function startBattle(spireIdx, mode, drafted){
+  G.spire = spireIdx; G.mode = mode;
+  G.warden = WARDENS[spireIdx];
+  G.round = 1; G.phase = 'play'; G.sel = -1; G.log = [];
+  G.me = freshSide(30); G.opp = freshSide(G.warden.life);
+  G.me.deck = buildDeck(null, drafted);
+  G.opp.deck = buildDeck(G.warden.house);
+  G.lanes = LANES.map(() => ({ me:[], opp:[], verdict:'' }));
+  G.stats = { lanesWon:0, lanesLost:0, damageDealt:0, damageTaken:0,
+    cardsPlayed:0, biggestLane:0, mvp:null, mvpPower:0, healed:0 };
+  draw(G.me, 5); draw(G.opp, 5);
+  startRound(true);
+  logLine('⚔ ' + G.warden.intro);
+  logLine('✦ Round 1 — commit cards to Sky, Stone and Tide.');
+  show('battle'); render();
+  banner('Spire ' + (spireIdx + 1));
+}
+function startRound(first){
+  const cap = clamp(3 + G.round, 4, 10);
+  G.me.aetherMax = cap; G.me.aether = cap;
+  G.opp.aetherMax = cap + G.warden.bonus; G.opp.aether = G.opp.aetherMax;
+  G.me.ward = 0; G.opp.ward = 0;
+  G.me.playedThisRound = 0; G.opp.playedThisRound = 0;
+  G.lanes = LANES.map(() => ({ me:[], opp:[], verdict:'' }));
+  G.phase = 'play'; G.sel = -1; G.revealed = false;
+  if (!first){ draw(G.me, 3); draw(G.opp, 3); }
+  aiTakeTurn(); /* the warden commits face down, at the same time as you */
+}
+function laneTotal(lane, side){
+  return lane[side].reduce((s, c) => s + c.power + (c.bonus || 0), 0);
+}
+function effectiveCost(side, card){
+  let cost = card.cost;
+  if (card.kw === 'Swift' && side.playedThisRound > 0) cost -= 1;
+  return Math.max(0, cost);
+}
+function applyOnPlay(side, foe, lane, card, isMe){
+  card.bonus = (G.warden && !isMe && card.house === G.warden.house) ? 1 : 0;
+  if (card.kw === 'Surge' && laneTotal(lane, isMe ? 'me' : 'opp') <
+      laneTotal(lane, isMe ? 'opp' : 'me')){ card.bonus += 3;
+    if (isMe) logLine('✹ Surge! ' + card.name + ' blazes at ' + (card.power + card.bonus) + ' power.'); }
+  if (card.kw === 'Echo'){
+    const allies = lane[isMe ? 'me' : 'opp'].filter(c => c !== card);
+    if (allies.length){ const best = Math.max(...allies.map(c => c.power + c.bonus));
+      card.bonus += Math.max(0, best - card.power);
+      if (isMe) logLine('☆ Echo: ' + card.name + ' mirrors ' + best + ' power.'); } }
+  if (card.kw === 'Guard' && laneTotal(lane, isMe ? 'me' : 'opp') >=
+      laneTotal(lane, isMe ? 'opp' : 'me')) card.bonus += 2;
+  if (card.kw === 'Drain'){ side.life = Math.min(side.maxLife, side.life + 2);
+    if (isMe) G.stats.healed += 2; if (isMe) logLine('≈ Drain restores 2 life.'); }
+  if (card.kw === 'Bloom'){ draw(side, 1); if (isMe) logLine('❦ Bloom draws a fresh card.'); }
+  if (card.kw === 'Ward'){ side.ward += 3; if (isMe) logLine('◐ Ward raised: blocks 3 damage.'); }
+}
+function playCard(isMe, handIdx, laneIdx){
+  const side = isMe ? G.me : G.opp, lane = G.lanes[laneIdx];
+  const card = side.hand[handIdx]; if (!card) return false;
+  const cost = effectiveCost(side, card);
+  if (cost > side.aether || lane[isMe ? 'me' : 'opp'].length >= 4) return false;
+  side.aether -= cost; side.hand.splice(handIdx, 1);
+  lane[isMe ? 'me' : 'opp'].push(card); side.playedThisRound++;
+  applyOnPlay(side, isMe ? G.opp : G.me, lane, card, isMe);
+  if (isMe){ G.stats.cardsPlayed++;
+    if (card.power + card.bonus > G.stats.mvpPower){
+      G.stats.mvpPower = card.power + card.bonus; G.stats.mvp = card; }
+    logLine('You commit ' + card.name + ' (' + (card.power + card.bonus) + ') to ' + LANES[laneIdx].name + '.');
+    sfx.play(); }
+  return true;
+}
+
+/* ---------- the warden mind ---------- */
+function aiTakeTurn(){
+  const side = G.opp;
+  let guard = 12;
+  while (guard-- > 0){
+    const affordable = side.hand.map((c, i) => ({ c, i }))
+      .filter(x => effectiveCost(side, x.c) <= side.aether);
+    if (!affordable.length) break;
+    let choice = null;
+    if (G.difficulty === 0){
+      const pick = affordable[Math.floor(rnd() * affordable.length)];
+      choice = { i:pick.i, lane:Math.floor(rnd() * 3) };
+    } else {
+      let bestScore = -1e9;
+      for (const { c, i } of affordable){
+        for (let l = 0; l < 3; l++){
+          const lane = G.lanes[l];
+          if (lane.opp.length >= 4) continue;
+          const mine = laneTotal(lane, 'opp'), theirs = laneTotal(lane, 'me');
+          let power = c.power + (c.house === G.warden.house ? 1 : 0);
+          if (c.kw === 'Surge' && mine < theirs) power += 3;
+          if (c.kw === 'Guard' && mine >= theirs) power += 2;
+          const after = mine + power;
+          let score = power * 2 - effectiveCost(side, c) * 1.1;
+          if (theirs > 0 && mine <= theirs && after > theirs) score += 14;      /* flip a lane */
+          if (theirs > 0 && after === theirs) score += 4;                        /* force a draw */
+          if (mine > theirs) score -= (mine - theirs) * .8;                      /* no overkill */
+          if (theirs === 0 && mine === 0) score += 3;                            /* claim empty */
+          if (c.kw === 'Pierce') score += 2.5;
+          if (c.kw === 'Drain' && side.life < side.maxLife - 4) score += 3;
+          if (c.kw === 'Bloom') score += 2;
+          if (G.difficulty === 2) score += rnd() * .6; else score += rnd() * 4;
+          if (score > bestScore){ bestScore = score; choice = { i, lane:l }; }
+        }
+      }
+      /* a wise warden sometimes holds aether for a legend next round */
+      if (choice && G.difficulty === 2 && G.round < 9){
+        const c = side.hand[choice.i];
+        const legendWaiting = side.hand.some(x => x.rarity === 'legendary' &&
+          effectiveCost(side, x) > side.aether && effectiveCost(side, x) <= side.aetherMax + 1);
+        if (legendWaiting && c.power <= 3 && bestScore < 10) break;
+      }
+    }
+    if (!choice || !playCard(false, choice.i, choice.lane)) break;
+  }
+}
+
+/* ---------- combat ---------- */
+function resolveRound(){
+  let dmgToOpp = 0, dmgToMe = 0;
+  G.lanes.forEach((lane, li) => {
+    const mine = laneTotal(lane, 'me'), theirs = laneTotal(lane, 'opp');
+    G.stats.biggestLane = Math.max(G.stats.biggestLane, mine);
+    if (mine > theirs){
+      let dmg = Math.ceil((mine - theirs) / 2) +
+        lane.me.filter(c => c.kw === 'Pierce').length * 2;
+      dmgToOpp += dmg; G.stats.lanesWon++; lane.verdict = 'You take ' + LANES[li].name;
+      logLine('✦ ' + LANES[li].name + ' ' + mine + '–' + theirs + ': warden wounded for ' + dmg + '.');
+    } else if (theirs > mine){
+      let dmg = Math.ceil((theirs - mine) / 2) +
+        lane.opp.filter(c => c.kw === 'Pierce').length * 2;
+      dmgToMe += dmg; G.stats.lanesLost++; lane.verdict = 'Warden takes ' + LANES[li].name;
+      logLine('♞ ' + LANES[li].name + ' ' + mine + '–' + theirs + ': you are wounded for ' + dmg + '.');
+    } else if (mine > 0){ lane.verdict = LANES[li].name + ' is tied';
+      logLine('⚖ ' + LANES[li].name + ' tied at ' + mine + ' — no wound.'); }
+    else lane.verdict = 'Silent lane';
+    G.me.discard += lane.me.length; G.opp.discard += lane.opp.length;
+  });
+  const blockedMe = Math.min(G.me.ward, dmgToMe), blockedOpp = Math.min(G.opp.ward, dmgToOpp);
+  if (blockedMe) logLine('◐ Your ward blocks ' + blockedMe + ' damage.');
+  if (blockedOpp) logLine('◐ The warden ward blocks ' + blockedOpp + ' damage.');
+  dmgToMe -= blockedMe; dmgToOpp -= blockedOpp;
+  G.me.life -= dmgToMe; G.opp.life -= dmgToOpp;
+  G.stats.damageDealt += dmgToOpp; G.stats.damageTaken += dmgToMe;
+  return { dmgToMe, dmgToOpp };
+}
+function endTurn(){
+  if (G.phase !== 'play') return;
+  G.phase = 'reveal'; G.sel = -1; G.revealed = true; render();
+  banner('Reveal!');
+  setTimeout(() => {
+    render(); sfx.draw();
+    setTimeout(() => {
+      const { dmgToMe, dmgToOpp } = resolveRound(); render();
+      if (dmgToOpp > 0) floatText('−' + dmgToOpp, innerWidth * .62, 120, '');
+      if (dmgToMe > 0){ floatText('−' + dmgToMe, innerWidth * .3, innerHeight - 210, '');
+        $('battle').classList.add('shake');
+        setTimeout(() => $('battle').classList.remove('shake'), 500); sfx.hit(); }
+      setTimeout(() => {
+        if (G.opp.life <= 0) return finish(true, 'The warden\'s light gutters and dies.');
+        if (G.me.life <= 0) return finish(false, 'Your light is scattered to the wind.');
+        if (G.round >= 10){
+          const win = G.me.life !== G.opp.life ? G.me.life > G.opp.life
+            : G.stats.lanesWon >= G.stats.lanesLost;
+          return finish(win, 'Ten rounds spent — the spire judges by what remains.');
+        }
+        G.round++; startRound(false);
+        logLine('✦ Round ' + G.round + ' — aether rises to ' + G.me.aetherMax + '.');
+        banner('Round ' + G.round); render();
+      }, 1150);
+    }, 850);
+  }, 650);
+}
+function floatText(t, x, y, cls){
+  const el = document.createElement('div');
+  el.className = 'float-dmg ' + cls; el.textContent = t;
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1300);
+}
+
+/* ---------- end screens ---------- */
+function finish(won, reason){
+  G.phase = 'done';
+  if (won && G.mode === 'campaign') G.cleared.add(G.spire);
+  const card = $('end-card');
+  card.className = 'panel ' + (won ? 'win' : 'lose');
+  $('end-kicker').textContent = won ? 'The spire is yours' : 'The spire keeps its warden';
+  $('end-title').textContent = won ? 'VICTORY' : 'DEFEAT';
+  $('end-sub').textContent = (won
+    ? G.warden.name + ' bows, and the ' + ['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth'][G.spire] +
+      ' light joins your constellation. '
+    : G.warden.name + ' remains upon the spire. The cards remember; so will you. ') + reason;
+  const s = G.stats;
+  const boxes = [
+    [G.round, 'Rounds'], [s.lanesWon + '–' + s.lanesLost, 'Lanes won'],
+    [s.damageDealt, 'Damage dealt'], [s.damageTaken, 'Damage taken'],
+    [s.cardsPlayed, 'Cards played'], [s.biggestLane, 'Greatest lane']];
+  $('end-grid').innerHTML = boxes.map(b =>
+    '<div class="panel stat-box"><b>' + b[0] + '</b><span>' + b[1] + '</span></div>').join('');
+  $('end-mvp').innerHTML = '<div class="kicker" style="margin-bottom:7px;">Card of the duel</div>' +
+    (s.mvp ? cardHTML(s.mvp) : backHTML(''));
+  $('end-chronicle').innerHTML =
+    '<div>✦ Final life — you <b>' + Math.max(0, G.me.life) + '</b>, warden <b>' + Math.max(0, G.opp.life) + '</b>.</div>' +
+    '<div>≈ Life restored by Drain: <b>' + s.healed + '</b>. Spent cards: <b>' + G.me.discard + '</b>.</div>' +
+    '<div>♞ Warden mind faced: <b>' + ['Apprentice','Warden','Archon'][G.difficulty] + '</b> · mode: <b>' + G.mode + '</b>.</div>' +
+    '<div>' + (won
+      ? (G.spire >= 8 ? '★ All nine spires burn with your light. The sky is mended.'
+        : '→ Spire ' + (G.spire + 2) + ' waits above, its warden already watching.')
+      : '↻ Rematch with a cheaper curve, or draft a deck built for this warden\'s house.') + '</div>';
+  $('end-next').style.display = won && G.spire < 8 ? '' : 'none';
+  show('end'); won ? sfx.win() : sfx.lose();
+}
+
+/* ---------- rendering the table ---------- */
+function pips(el, cur, max){
+  el.innerHTML = Array.from({ length:max }, (_, i) =>
+    '<div class="pip' + (i < cur ? ' full' : '') + '"></div>').join('');
+}
+function render(){
+  if (!G.warden) return;
+  $('opp-avatar').textContent = G.warden.glyph;
+  $('opp-name').textContent = G.warden.name;
+  $('opp-title').textContent = G.warden.title + ' · favours ' + G.warden.house +
+    ' (+1 power) · ' + ['Apprentice','Warden','Archon'][G.difficulty] + ' mind';
+  $('opp-life-num').textContent = Math.max(0, G.opp.life) + ' / ' + G.opp.maxLife;
+  $('me-life-num').textContent = Math.max(0, G.me.life) + ' / ' + G.me.maxLife;
+  $('opp-life-fill').style.width = clamp(G.opp.life / G.opp.maxLife * 100, 0, 100) + '%';
+  $('me-life-fill').style.width = clamp(G.me.life / G.me.maxLife * 100, 0, 100) + '%';
+  pips($('opp-pips'), G.opp.aether, G.opp.aetherMax);
+  pips($('me-pips'), G.me.aether, G.me.aetherMax);
+  $('opp-deck').textContent = G.opp.deck.length;
+  $('me-deck').textContent = G.me.deck.length;
+  $('me-discard').textContent = G.me.discard;
+  $('opp-hand').innerHTML = G.opp.hand.map(() => backHTML()).join('');
+  $('score-me').textContent = G.stats.lanesWon;
+  $('score-opp').textContent = G.stats.lanesLost;
+  $('turn-num').textContent = G.round + ' / 10';
+  $('phase-label').textContent = G.phase === 'play' ? 'Your move — pick a card, then a lane'
+    : G.phase === 'reveal' ? 'The warden answers…' : 'The duel is decided';
+  $('objective').innerHTML = '<b>Objective</b><br>Break ' + G.warden.name +
+    ' before round 10 ends. Win a lane to wound for half the margin; ' +
+    '<b>Pierce</b> adds 2. Your aether refills each round.';
+  $('log-lines').innerHTML = G.log.map(l => '<div>' + l + '</div>').join('');
+
+  $('lanes').innerHTML = G.lanes.map((lane, li) => {
+    const mine = laneTotal(lane, 'me'), theirs = laneTotal(lane, 'opp');
+    const cls = mine > theirs && mine ? 'won-me' : theirs > mine ? 'won-opp' : '';
+    const target = G.sel >= 0 && G.phase === 'play' ? 'targetable' : '';
+    const row = cards => cards.length
+      ? cards.map(c => cardHTML(c, 'mini')).join('')
+      : '<div class="empty">— open lane —</div>';
+    const oppRow = !G.revealed && lane.opp.length
+      ? lane.opp.map(() => backHTML('mini')).join('') : row(lane.opp);
+    return '<div class="lane ' + cls + ' ' + target + '" data-lane="' + li + '">' +
+      '<div class="lane-head"><b>' + LANES[li].icon + ' ' + LANES[li].name + '</b>' +
+      '<span>' + LANES[li].sub + ' · key ' + 'QWE'[li] + '</span></div>' +
+      '<div class="lane-rows"><div class="lane-row">' + oppRow + '</div>' +
+      '<div class="lane-vs"><div class="lane-total opp">' + (G.revealed ? theirs : '?') + '</div>' +
+      '<div class="vs-line"></div><div class="lane-verdict">' +
+      (lane.verdict || (!G.revealed ? (lane.opp.length ? 'warden committed' : 'warden silent')
+        : mine === theirs ? 'even' : mine > theirs ? 'you lead' : 'warden leads')) +
+      '</div><div class="vs-line"></div><div class="lane-total me">' + mine + '</div></div>' +
+      '<div class="lane-row">' + row(lane.me) + '</div></div></div>';
+  }).join('');
+  document.querySelectorAll('.lane').forEach(el =>
+    el.addEventListener('click', () => tryPlayToLane(+el.dataset.lane)));
+
+  $('hand').innerHTML = G.me.hand.map((c, i) => {
+    const afford = effectiveCost(G.me, c) <= G.me.aether;
+    return '<div data-hand="' + i + '" style="position:relative">' +
+      cardHTML(c, (i === G.sel ? 'sel ' : '') + (afford ? '' : 'unaffordable')) +
+      '</div>';
+  }).join('');
+  /* key badges + selection live on the card element itself */
+  [...$('hand').children].forEach((wrap, i) => {
+    const cardEl = wrap.firstChild;
+    cardEl.insertAdjacentHTML('beforeend', '<div class="key">' + (i + 1) + '</div>');
+    cardEl.addEventListener('click', () => selectCard(i));
+    cardEl.addEventListener('mouseenter', () => showDetail(G.me.hand[i]));
+  });
+  $('end-turn').disabled = G.phase !== 'play';
+  if (G.sel >= 0 && G.me.hand[G.sel]) showDetail(G.me.hand[G.sel]);
+  else if (G.me.hand.length) showDetail(G.me.hand[0]);
+}
+function showDetail(c){
+  if (!c) return;
+  $('detail').innerHTML =
+    '<div class="kicker">' + c.house + ' · ' + c.rarity + '</div>' +
+    '<div class="dname">' + c.glyph + ' ' + c.name + '</div>' +
+    '<div class="dmeta">Cost ' + c.cost + ' aether · Power ' + c.power +
+    (c.kw ? ' · <span class="kw">' + c.kw + '</span>' : '') + '</div>' +
+    '<div>' + (c.kw ? KEYWORD_TEXT[c.kw] + '<br>' : '') +
+    '<i>“' + c.flavour + '”</i></div>' +
+    '<div style="margin-top:8px;color:var(--dim)">Select it, then click Sky, Stone or Tide — or press Q / W / E.</div>' +
+    '<div class="rule"></div><div class="kicker">Lane standings</div>' +
+    G.lanes.map((lane, li) => '<div style="display:flex;justify-content:space-between;padding:2px 0">' +
+      '<span>' + LANES[li].icon + ' ' + LANES[li].name + '</span><span>you <b>' +
+      laneTotal(lane, 'me') + '</b> · warden <b>' +
+      (G.revealed ? laneTotal(lane, 'opp') : lane.opp.length + ' face down') +
+      '</b></span></div>').join('');
+}
+function selectCard(i){
+  if (G.phase !== 'play') return;
+  const c = G.me.hand[i]; if (!c) return;
+  if (effectiveCost(G.me, c) > G.me.aether){
+    toast('Not enough aether — ' + c.name + ' costs ' + effectiveCost(G.me, c) + '.'); return; }
+  G.sel = G.sel === i ? -1 : i; sfx.pick(); render();
+}
+function tryPlayToLane(li){
+  if (G.phase !== 'play' || G.sel < 0){ if (G.phase === 'play') toast('Select a card first (click, or keys 1–7).'); return; }
+  const name = G.me.hand[G.sel].name;
+  if (playCard(true, G.sel, li)){ G.sel = -1; render(); }
+  else toast('That lane is full, or the aether ran dry.');
+  void name;
+}
+
+/* ---------- draft ---------- */
+function startDraft(){
+  G.draft = { picks:[], round:0 };
+  $('draft-ov').classList.add('on'); draftOffer();
+}
+function draftOffer(){
+  const d = G.draft;
+  $('draft-sub').textContent = 'Choose one card — pick ' + (d.round + 1) +
+    ' of 12. Your drafted deck then faces a warden.';
+  const offer = shuffle([...CARDS]).slice(0, 3);
+  $('draft-picks').innerHTML = offer.map(def => cardHTML(makeCard(def))).join('');
+  [...$('draft-picks').children].forEach((el, i) =>
+    el.addEventListener('click', () => {
+      d.picks.push(offer[i]); d.round++; sfx.pick();
+      if (d.round >= 12){
+        $('draft-ov').classList.remove('on');
+        /* pad a 12-card draft to a playable 24 with second copies */
+        const deck = [...d.picks, ...d.picks];
+        startBattle(Math.min(G.spire, 8), 'draft', deck);
+        toast('Draft complete — 24 cards, built by your hand.');
+      } else draftOffer();
+    }));
+  $('draft-deck').textContent = d.picks.length
+    ? 'Drafted so far: ' + d.picks.map(p => p[0]).join(' · ') : 'Nothing drafted yet.';
+}
+
+/* ---------- wiring ---------- */
+$('m-campaign').addEventListener('click', () => startBattle(G.spire, 'campaign'));
+$('m-duel').addEventListener('click', () =>
+  startBattle(Math.floor(rnd() * 9), 'duel'));
+$('m-draft').addEventListener('click', startDraft);
+$('m-collection').addEventListener('click', () => {
+  $('collection-grid').innerHTML = CARDS.map(def => cardHTML(makeCard(def), 'mini')).join('');
+  $('collection-ov').classList.add('on');
+});
+$('m-help').addEventListener('click', () => $('help-ov').classList.add('on'));
+document.querySelectorAll('[data-close]').forEach(el =>
+  el.addEventListener('click', () => $(el.dataset.close).classList.remove('on')));
+document.querySelectorAll('.diff').forEach(el =>
+  el.addEventListener('click', () => { G.difficulty = +el.dataset.diff; renderTitle(); }));
+$('end-turn').addEventListener('click', endTurn);
+$('concede').addEventListener('click', () => { if (G.phase === 'play') finish(false, 'You lower your cards and bow.'); });
+$('end-next').addEventListener('click', () => startBattle(Math.min(8, G.spire + 1), 'campaign'));
+$('end-rematch').addEventListener('click', () => startBattle(G.spire, G.mode));
+$('end-title-btn').addEventListener('click', () => { renderTitle(); show('title'); });
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'm'){ muted = !muted; toast(muted ? 'Sound off.' : 'Sound on.'); return; }
+  if (k === 'h'){ $('help-ov').classList.toggle('on'); return; }
+  if (k === 'escape'){ document.querySelectorAll('.overlay').forEach(o => o.classList.remove('on')); return; }
+  if (G.screen !== 'battle') return;
+  if (k >= '1' && k <= '7') selectCard(+k - 1);
+  else if (k === 'q') tryPlayToLane(0);
+  else if (k === 'w') tryPlayToLane(1);
+  else if (k === 'e') tryPlayToLane(2);
+  else if (k === 'enter') endTurn();
+});
+
+/* ---------- screenshot stages (real game states, seeded) ---------- */
+function stageBattle(){
+  startBattle(6, 'campaign');
+  G.lanes = LANES.map(() => ({ me:[], opp:[], verdict:'' }));
+  G.cleared = new Set([0, 1, 2, 3, 4, 5]);
+  G.round = 6; G.me.life = 24; G.opp.life = 19;
+  G.stats.lanesWon = 7; G.stats.lanesLost = 5;
+  G.stats.damageDealt = 15; G.stats.damageTaken = 6;
+  G.stats.cardsPlayed = 14; G.stats.biggestLane = 17; G.stats.healed = 4;
+  const put = (side, lane, name) => {
+    const c = makeCard(cardByName(name));
+    G.lanes[lane][side].push(c);
+    applyOnPlay(side === 'me' ? G.me : G.opp, side === 'me' ? G.opp : G.me,
+      G.lanes[lane], c, side === 'me');
+    return c;
+  };
+  put('opp', 0, 'Comet Rider'); put('opp', 0, 'Star Apprentice');
+  put('me', 0, 'Flame Oracle'); put('me', 0, 'Ash Hound');
+  put('opp', 1, 'Coral Golem'); put('opp', 1, 'Mist Warden');
+  put('me', 1, 'Elder Treant'); put('me', 1, 'Thistle Knight');
+  put('opp', 2, 'Moonlit Siren'); put('opp', 2, 'Riptide Rogue');
+  put('me', 2, 'Wave Caller');
+  G.me.hand = ['Nebula Dragon', 'Cinder Imp', 'Pearl Diver', 'Briar Archer',
+    'Luck Thief', 'Magma Brute', 'Seed Shaman'].map(n => makeCard(cardByName(n)));
+  G.opp.hand = G.opp.deck.splice(0, 6);
+  G.me.deck = G.me.deck.slice(0, 11); G.opp.deck = G.opp.deck.slice(0, 12);
+  G.opp.life = 21; /* after the siren's drain */
+  G.me.discard = 13; G.me.aetherMax = 9; G.me.aether = 6; G.revealed = true;
+  G.opp.aetherMax = 10; G.opp.aether = 3;
+  G.me.playedThisRound = 3; G.opp.playedThisRound = 6;
+  G.stats.mvp = makeCard(cardByName('Sunfall Herald')); G.stats.mvpPower = 9;
+  G.log = [
+    '✹ Surge! Flame Oracle blazes at 7 power in SKY.',
+    'You commit Elder Treant (8) to STONE.',
+    '≈ Drain restores 2 life — Moonlit Siren sings.',
+    '✦ Round 6 — aether rises to 9. Three lanes, one warden.',
+    '⚔ Pyre Saint Anka burned her own shadow for warmth.',
+  ];
+  G.sel = 0; show('battle'); render();
+}
+function stageEnd(won){
+  stageBattle();
+  G.round = won ? 8 : 9;
+  G.me.life = won ? 17 : 0; G.opp.life = won ? 0 : 11;
+  G.stats.lanesWon = won ? 13 : 8; G.stats.lanesLost = won ? 8 : 13;
+  G.stats.damageDealt = won ? 34 : 23; G.stats.damageTaken = won ? 13 : 30;
+  G.stats.cardsPlayed = won ? 26 : 29; G.stats.biggestLane = won ? 21 : 16;
+  finish(won, won ? 'Eight rounds, thirteen lanes, one legend.'
+                  : 'Nine rounds, and the seventh light holds.');
+}
+
+/* ---------- self-test (?test=1): full simulated duels ---------- */
+function selfTest(){
+  const results = [];
+  const ok = (name, cond) => results.push((cond ? 'PASS ' : 'FAIL ') + name);
+  ok('36 unique cards', CARDS.length === 36 &&
+    new Set(CARDS.map(c => c[0])).size === 36);
+  ok('four houses, nine each', ['ember','tide','thorn','star']
+    .every(h => CARDS.filter(c => c[1] === h).length === 9));
+  ok('eight keywords in use', new Set(CARDS.map(c => c[4]).filter(Boolean)).size === 8);
+  ok('nine wardens, rising life', WARDENS.length === 9 &&
+    WARDENS[8].life > WARDENS[0].life);
+  /* simulate complete duels with a greedy player vs each AI mind */
+  for (const diff of [0, 1, 2]){
+    G.difficulty = diff; let finished = 0, playerWins = 0;
+    for (let game = 0; game < 24; game++){
+      startBattle(game % 9, 'duel');
+      let safety = 30;
+      while (G.phase === 'play' && safety-- > 0){
+        let moved = true;
+        while (moved){ moved = false;
+          const idx = G.me.hand.findIndex(c => effectiveCost(G.me, c) <= G.me.aether);
+          if (idx >= 0){
+            const lane = [0, 1, 2].sort((a, b) =>
+              laneTotal(G.lanes[a], 'me') - laneTotal(G.lanes[b], 'me'))[0];
+            if (playCard(true, idx, lane)) moved = true; else break;
+          }
+        }
+        resolveRound();
+        if (G.opp.life <= 0){ finished++; playerWins++; break; }
+        if (G.me.life <= 0){ finished++; break; }
+        if (G.round >= 10){ finished++;
+          if (G.me.life > G.opp.life) playerWins++; break; }
+        G.round++; startRound(false);
+      }
+    }
+    ok('duels finish vs mind ' + diff + ' (' + finished + '/24, player won ' +
+      playerWins + ')', finished === 24);
+  }
+  const fails = results.filter(r => r.startsWith('FAIL')).length;
+  document.title = 'TEST ' + (results.length - fails) + '/' + results.length +
+    (fails ? ' FAIL' : ' PASS');
+  const pre = document.createElement('pre'); pre.id = 'test-results';
+  pre.style.cssText = 'position:fixed;inset:0;z-index:99;background:#0a0820;color:#cfe;' +
+    'padding:28px;font-size:17px;line-height:1.7;white-space:pre-wrap;';
+  pre.textContent = 'AETHERFALL SELF-TEST\n' + results.join('\n');
+  document.body.appendChild(pre);
+  return results;
+}
+
+/* ---------- boot ---------- */
+renderTitle();
+const shot = params.get('shot');
+if (params.get('test')) selfTest();
+else if (shot === 'battle') stageBattle();
+else if (shot === 'win') stageEnd(true);
+else if (shot === 'lose') stageEnd(false);
+else if (shot === 'draft'){ show('title'); startDraft(); }
+else if (shot === 'collection'){ show('title'); $('m-collection').click(); }
+else if (shot === 'title'){ G.cleared = new Set([0, 1, 2]); G.spire = 3; renderTitle(); show('title'); }
+else show('title');
+</script>
+</body>
+</html>
